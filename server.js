@@ -1,12 +1,18 @@
+const http = require('http');
 const WebSocket = require('ws');
 const port = process.env.PORT || 8080;
-const wss = new WebSocket.Server({ port: port });
 
-console.log('Сервер запущен на порту ' + port);
+// Создаем HTTP сервер (чтобы UptimeRobot видел, что мы живы)
+const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('Server is alive!');
+});
+
+// Привязываем WebSocket к этому же серверу
+const wss = new WebSocket.Server({ server });
 
 wss.on('connection', (ws) => {
     console.log('Новый игрок подключился');
-    
     ws.on('message', (message) => {
         wss.clients.forEach((client) => {
             if (client !== ws && client.readyState === WebSocket.OPEN) {
@@ -14,8 +20,10 @@ wss.on('connection', (ws) => {
             }
         });
     });
-    
-    ws.on('close', () => {
-        console.log('Игрок отключился');
-    });
+    ws.on('close', () => console.log('Игрок отключился'));
+});
+
+// Запускаем сервер
+server.listen(port, () => {
+    console.log('Сервер запущен на порту ' + port);
 });
